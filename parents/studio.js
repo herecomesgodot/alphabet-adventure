@@ -9,6 +9,7 @@
     instruction: 'Instructions',
     praise: 'Cheers',
     other: 'Hello, goodbye and more',
+    park: 'Park: creature names and more',
     name: 'Letter names',
   };
 
@@ -61,7 +62,7 @@
         if (c.group === 'sound') continue;
         (groups[c.group] = groups[c.group] || []).push([id, c]);
       }
-      for (const g of ['child', 'instruction', 'praise', 'other', 'name']) {
+      for (const g of ['child', 'instruction', 'praise', 'other', 'park', 'name']) {
         if (!groups[g]) continue;
         body.appendChild(el('h2', '', GROUP_TITLES[g]));
         for (const [id, c] of groups[g]) {

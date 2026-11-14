@@ -1,5 +1,5 @@
 // App shell: loads saved data, shows the tap-to-play gate, routes between
-// the island, the games and the parents' area, and owns the shared context.
+// the park, the games and the parents' area, and owns the shared context.
 (function (root) {
   'use strict';
   const AA = root.AA;
@@ -57,7 +57,7 @@
   function parseHash() {
     const h = (location.hash || '#/').replace(/^#\/?/, '');
     const [first, ...rest] = h.split('/');
-    return { id: first || 'island', sub: rest.join('/') };
+    return { id: first || 'park', sub: rest.join('/') };
   }
 
   function unmount() {
@@ -79,10 +79,10 @@
     let module;
     if (id === 'parents') module = AA.parents;
     else module = AA.games[id];
-    chrome.classList.toggle('show-home', id !== 'island' && id !== 'parents');
+    chrome.classList.toggle('show-home', id !== 'park' && id !== 'parents');
     document.body.dataset.route = id;
     if (!module) {
-      if (id !== 'island') { ctx.go('#/'); return; }
+      if (id !== 'park') { ctx.go('#/'); return; }
       const b = AA.buddy.mount(screen);
       b.set('wave');
       current = null;
@@ -124,7 +124,7 @@
       AA.storage.persist();
       gate.remove();
       started = true;
-      // Always start on the island, so a reload never skips the grown-ups' hold.
+      // Always start in the park, so a reload never skips the grown-ups' hold.
       ctx.go(ctx.settings.setupDone ? '#/' : '#/parents/setup');
     };
     gate.addEventListener('pointerup', go);
@@ -152,40 +152,17 @@
     await safeSave();
   };
 
-  // Ends a round: star, save, a fanfare for each new sticker, then home.
+  // Ends a round: save, then back to the park, where any new creature is waiting.
   // If the child already left the game, only the save happens.
-  app.endRound = async function (screen, newStickers) {
+  app.endRound = async function (screen) {
     await safeSave();
-    for (const L of newStickers) {
-      if (!screen.isConnected) return;
-      await stickerFanfare(screen, L);
-    }
     if (screen.isConnected) ctx.go('#/');
   };
 
   app.finishRound = async function (screen, round) {
-    const { newStickers } = round.finish();
-    await app.endRound(screen, newStickers);
+    round.finish();
+    await app.endRound(screen);
   };
-
-  function stickerFanfare(screen, L) {
-    return new Promise((resolve) => {
-      const o = el('div', 'fanfare');
-      const card = el('div', 'fanfare-card');
-      card.innerHTML = AA.art.sticker ? AA.art.sticker(L) : AA.art.letter(L);
-      const badge = el('div', 'fanfare-letter', AA.art.letter(L, { color: '#fff', width: 14 }));
-      card.appendChild(badge);
-      o.appendChild(card);
-      screen.appendChild(o);
-      AA.celebrate(o, { speak: false });
-      let done = false;
-      const finish = () => { if (done) return; done = true; o.remove(); resolve(); };
-      AA.voice.say([AA.clips.part('sticker-new')].concat(ctx.parts('sound', L)))
-        .then(() => setTimeout(finish, 1200));
-      setTimeout(() => o.addEventListener('pointerup', finish), 800);
-      setTimeout(finish, 9000);
-    });
-  }
 
   // ---- Press-and-hold (keeps grown-up controls away from little fingers) --
 

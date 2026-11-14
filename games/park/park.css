@@ -1,0 +1,115 @@
+.screen.park { background: #6FC6E8; }
+.park-viewport { position: absolute; inset: 0; overflow: hidden; touch-action: none; cursor: grab; }
+.park-world { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
+.park-world.gliding { transition: transform .6s cubic-bezier(.2, .8, .2, 1); }
+.park-ground { position: absolute; left: 0; top: 0; }
+.park-items { position: absolute; inset: 0; }
+.park-prop { position: absolute; transform: translate(-50%, -88%); pointer-events: none; }
+.park-prop svg { display: block; }
+
+.park-item { position: absolute; padding: 0; border: 0; background: none; }
+.park-item img { display: block; position: absolute; left: 0; bottom: 0; pointer-events: none; -webkit-user-drag: none; }
+/* A generous invisible tap area around every item. */
+.park-item::before { content: ''; position: absolute; inset: -14px -14px -8px -14px; }
+
+.park-statue .statue-art { position: absolute; left: 6px; right: 6px; top: 0; height: 58px; background: #fff; border-radius: 14px;
+  box-shadow: 0 0 0 4px #E7E2D8, 0 6px 0 rgba(0,0,0,.12); padding: 6px; }
+.park-statue .statue-art svg { width: 100%; height: 100%; }
+.park-statue .statue-base { position: absolute; left: 0; bottom: 0; width: 64px; height: 40px; }
+
+.park-wheel .wheel-stand { z-index: 0; }
+.wheel-rim { position: absolute; z-index: 1; }
+.wheel-rim > img { position: absolute; left: 0; top: 0; }
+.wheel-arm { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
+.wheel-gondola { position: absolute; left: 0; top: 0; }
+.wheel-swing { position: absolute; left: 0; top: 0; }
+.wheel-swing img { position: relative; }
+
+/* ---- Overlay ---- */
+.park-overlay { position: absolute; inset: 0; pointer-events: none; z-index: 60; }
+.park-overlay > * { pointer-events: auto; }
+.park-gates {
+  position: absolute; left: 50%; bottom: calc(10px + var(--safe-b)); transform: translateX(-50%);
+  display: flex; gap: 14px; padding: 8px 14px; border-radius: 28px; background: rgba(255,255,255,.55);
+  box-shadow: 0 4px 0 rgba(0,0,0,.08);
+}
+.park-gate { width: calc(var(--target) * 1.15); height: var(--target); border-radius: 18px; filter: drop-shadow(0 3px 0 rgba(0,0,0,.15)); }
+.park-gate svg { width: 100%; height: 100%; }
+.park-gate:active { transform: scale(.93); }
+
+.park-jar {
+  position: absolute; right: calc(14px + var(--safe-r)); top: calc(12px + var(--safe-t));
+  width: calc(var(--target) * 1.1); height: calc(var(--target) * 1.35);
+}
+.jar-glass {
+  position: absolute; left: 6%; right: 6%; top: 14%; bottom: 0; border-radius: 18% 18% 24% 24%;
+  background: rgba(255,255,255,.45); border: 3px solid #fff; overflow: hidden; box-shadow: 0 4px 0 rgba(0,0,0,.1);
+}
+.jar-fill { position: absolute; left: 0; right: 0; bottom: 0; background: #FFD23F; transition: height .8s cubic-bezier(.2, .8, .2, 1);
+  background-image: radial-gradient(circle at 30% 30%, #FFF3B0 0 8%, transparent 9%), radial-gradient(circle at 70% 60%, #FFF3B0 0 7%, transparent 8%);
+  background-size: 22px 22px; }
+.jar-goal { position: absolute; left: 12%; right: 12%; bottom: 8%; width: 76%; height: 76%; object-fit: contain; }
+.jar-empty { position: absolute; inset: 0; }
+.jar-lid { position: absolute; left: 18%; right: 18%; top: 4%; height: 12%; background: #C08552; border-radius: 6px; }
+.park-jar.full .jar-glass { animation: glow 1s ease-in-out infinite; }
+
+.park-build { position: absolute; right: calc(14px + var(--safe-r)); top: calc(var(--target) * 1.35 + 24px + var(--safe-t)); }
+.park-build.ready { animation: pulse 1.2s ease-in-out infinite; }
+
+.park-buddy { z-index: 80; position: absolute; left: calc(8px + var(--safe-l)); bottom: calc(8px + var(--safe-b));
+  width: min(22vmin, 140px); height: min(22vmin, 140px); pointer-events: none; }
+.park-buddy .buddy { width: 100%; height: 100%; }
+
+/* ---- Arrivals ---- */
+.park-item.arriving { animation: arrive .7s cubic-bezier(.2, 1.5, .4, 1); transform-origin: 50% 100%; }
+@keyframes arrive { 0% { transform: translateY(-120px) scale(.4); opacity: 0; } 60% { opacity: 1; } 100% { transform: none; } }
+.park-jar { cursor: pointer; }
+
+/* ---- Choice and shop sheets ---- */
+.park-sheet {
+  position: absolute; inset: 0; z-index: 70; background: rgba(29, 43, 100, .55);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4vmin;
+  animation: fade-in .25s ease-out;
+}
+.park-sheet.closing { animation: fade-out .3s ease-in forwards; }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes fade-out { to { opacity: 0; } }
+.choice-letter { width: min(24vmin, 150px); height: min(24vmin, 150px); padding: 3vmin; border-radius: 28px; background: #EF476F;
+  box-shadow: 0 6px 0 rgba(0,0,0,.18); animation: pop-in .5s cubic-bezier(.2, 1.6, .4, 1); }
+.choice-row { display: flex; gap: 3vmin; flex-wrap: wrap; justify-content: center; padding: 0 16px; }
+.pick-card {
+  width: min(28vmin, 200px); height: min(28vmin, 200px); padding: 4%; border-radius: 26px; background: #FFF8E7;
+  border: 5px solid #fff; box-shadow: 0 6px 0 rgba(0,0,0,.15); animation: pop-in .5s cubic-bezier(.2, 1.6, .4, 1) backwards;
+  position: relative; min-width: var(--target); min-height: var(--target);
+}
+.pick-card img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+.pick-card:active { transform: scale(.94); }
+.pick-statue { width: 100%; height: 100%; padding: 8%; }
+.pick-statue svg { width: 100%; height: 100%; }
+.mini-jar { position: absolute; right: -10px; bottom: -10px; width: 30%; height: 38%; border-radius: 10px 10px 14px 14px;
+  background: rgba(255,255,255,.85); border: 3px solid #fff; overflow: hidden; box-shadow: 0 3px 0 rgba(0,0,0,.12); }
+.mini-jar > div { position: absolute; left: 0; right: 0; bottom: 0; background: #FFD23F; }
+.sheet-close { position: absolute; top: calc(14px + var(--safe-t)); right: calc(14px + var(--safe-r)); }
+
+/* ---- Motion ---- */
+.park-creature > img { transform-origin: 50% 100%; animation: breathe 2.8s ease-in-out infinite; animation-delay: var(--idle-delay, 0s); }
+@keyframes breathe { 50% { transform: scale(1.03, .97); } }
+.park-creature.tapped > img { animation: hop-tap .7s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes hop-tap { 30% { transform: translateY(-26px) scale(1.06, .94); } 60% { transform: translateY(0) scale(1.08, .9); } 100% { transform: none; } }
+.park-statue.tapped .statue-art { animation: wobble .5s ease-in-out; }
+
+.park-attraction.tapped > img { animation: hop-tap .6s cubic-bezier(.3, 1.6, .5, 1); transform-origin: 50% 100%; }
+.park-wheel .wheel-rim { animation: spin 14s linear infinite; }
+.park-wheel .wheel-swing { animation: spin-back 14s linear infinite; }
+.park-wheel.fast .wheel-rim, .park-wheel.fast .wheel-swing { animation-duration: 3.5s; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes spin-back { to { transform: rotate(-360deg); } }
+
+.smoke-puff { position: absolute; z-index: 65; width: 22px; height: 22px; margin: -11px; border-radius: 50%; background: #E6E6EA;
+  pointer-events: none; animation: puff 1.3s ease-out forwards; }
+@keyframes puff { 0% { transform: translate(0, 0) scale(.3); opacity: .95; } 100% { transform: translate(46px, -40px) scale(1.9); opacity: 0; } }
+
+.park-visitor { position: absolute; left: 0; top: 0; pointer-events: none; will-change: transform; }
+.park-visitor svg, .park-visitor img { display: block; }
+.park-visitor.walking svg, .park-visitor.walking img { animation: stroll .45s ease-in-out infinite alternate; }
+@keyframes stroll { to { transform: translateY(-2px); } }

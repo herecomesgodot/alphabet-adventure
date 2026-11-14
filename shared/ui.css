@@ -103,22 +103,27 @@ svg { display: block; }
   position: absolute; z-index: 30; bottom: calc(12px + var(--safe-b)); right: calc(12px + var(--safe-r));
 }
 
-/* ---- Sticker fanfare ---- */
-.fanfare {
-  position: absolute; inset: 0; z-index: 60; background: rgba(43,45,66,.55);
-  display: flex; align-items: center; justify-content: center;
-}
-.fanfare-card {
-  position: relative; width: min(60vmin, 380px); height: min(60vmin, 380px); padding: 6%;
-  background: #fff; border-radius: 28px; border: 8px dashed #FFD23F;
-  animation: pop-in .6s cubic-bezier(.2,1.6,.4,1);
-}
-.fanfare-card > svg { width: 100%; height: 100%; }
-.fanfare-letter {
-  position: absolute; right: -6%; top: -6%; width: 30%; height: 30%; padding: 5%;
-  background: #EF476F; border-radius: 50%;
-}
 @keyframes pop-in { from { transform: scale(.2) rotate(-20deg); } to { transform: scale(1) rotate(0); } }
 
 .wobble { animation: wobble .5s ease-in-out; }
 .glow { animation: glow 1s ease-in-out infinite; }
+
+/* ---- Grown-ups' gear and the sleeping screen ---- */
+.island-gear {
+  position: absolute; right: calc(10px + var(--safe-r)); bottom: calc(10px + var(--safe-b));
+  width: 56px; height: 56px; opacity: .8;
+}
+.island-gear .hold-ring { transition: stroke-dashoffset .2s; }
+.island-gear.holding .hold-ring { transition: stroke-dashoffset 3s linear; stroke-dashoffset: 0; }
+.island-gear.armed .hold-ring { stroke: #FFD23F; }
+.island-gear { touch-action: none; }
+
+/* ---- Sleeping screen ---- */
+.sleeping {
+  position: fixed; inset: 0; z-index: 90; background: #1D2B64; touch-action: none;
+  display: flex; align-items: center; justify-content: center;
+}
+.sleeping .buddy { width: min(40vmin, 260px); height: min(40vmin, 260px); }
+.sleeping .zzz { position: absolute; color: #FFF3B0; font-weight: 800; font-size: 7vmin; animation: zzz 3s ease-in-out infinite; }
+.sleeping .moon { position: absolute; top: 8%; right: 10%; width: 14vmin; height: 14vmin; border-radius: 50%; box-shadow: -3vmin 1vmin 0 0 #FFF3B0; }
+@keyframes zzz { 0% { transform: translate(6vmin, -8vmin); opacity: 0; } 30% { opacity: 1; } 100% { transform: translate(14vmin, -22vmin); opacity: 0; } }

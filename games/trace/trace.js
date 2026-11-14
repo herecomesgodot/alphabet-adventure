@@ -156,8 +156,8 @@
           busy = false;
           showLetter();
         } else {
-          const { newStickers } = AA.engine.finishRound(ctx.progress);
-          await AA.app.endRound(screen, newStickers);
+          AA.engine.finishRound(ctx.progress);
+          await AA.app.endRound(screen);
         }
       }
 

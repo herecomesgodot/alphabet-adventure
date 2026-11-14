@@ -1,6 +1,6 @@
 # Alphabet Adventure
 
-An alphabet game for a 3–4-year-old: a light blue and white panda buddy, an island with four worlds (Bubble Pop under the sea, Peekaboo in the garden, Trace & Sparkle in the night sky, and a Sticker Book), and a grown-ups' area for recording your voice. It works offline once installed, and doesn't need Claude or any account to run.
+An alphabet game for a 3–4-year-old: a light blue and white panda buddy, **Panda Park** (a theme park he builds: every mastered letter brings a creature, and stars from playing buy rides and stands), three letter games reached from the park's gates (Bubble Pop under the sea, Peekaboo in the garden, Trace & Sparkle in the night sky), and a grown-ups' area for recording your voice. It works offline once installed, and doesn't need Claude or any account to run.
 
 ## 1. Put it online (once, about 10 minutes)
 
@@ -22,7 +22,7 @@ Netlify Drop (app.netlify.com/drop) also works: drag the folder onto the page.
 
 The first time it opens, the grown-ups' setup asks for your child's name and walks you through recording the 26 letter sounds (about 5 minutes; you can skip and finish later).
 
-**Getting back to the grown-ups' area:** on the island, press and hold the small gear in the bottom-right corner for 3 seconds.
+**Getting back to the grown-ups' area:** in the park, press and hold the small gear in the bottom-right corner for 3 seconds.
 
 ## 3. Handy iPad/iPhone tips
 
@@ -32,7 +32,7 @@ The first time it opens, the grown-ups' setup asks for your child's name and wal
 
 ## 4. Moving to another device
 
-Grown-ups' area → **Settings** → **Back up**. This makes one file with the name, progress, stickers and every recording. AirDrop or email it to yourself, open the app on the other device, and use **Restore from a backup…**.
+Grown-ups' area → **Settings** → **Back up**. This makes one file with the name, progress, park and every recording. AirDrop or email it to yourself, open the app on the other device, and use **Restore from a backup…**.
 
 Back up after recording, so your voice is safe if a device is reset.
 
@@ -48,7 +48,33 @@ The parts that a desktop preview can't test:
 - [ ] Turn on Airplane Mode, close the app fully, reopen it: it still starts and plays.
 - [ ] Record a letter sound; it plays back; Bubble Pop uses your voice for that letter.
 - [ ] Finish one round of each game (Bubble Pop, Peekaboo, Trace & Sparkle).
-- [ ] Back up on the iPad, then restore on the iPhone: name, stickers and recordings come across.
+- [ ] Back up on the iPad, then restore on the iPhone: name, park and recordings come across.
+
+## Adding park art
+
+Creatures and rides are pictures made in ChatGPT. To add more:
+
+1. Start a new ChatGPT chat (with image creation on) and paste this first:
+
+```
+I'm making art for a children's theme-park building game (ages 3-5). Every image in this chat must follow these rules exactly:
+
+STYLE: Polished isometric mobile-game art, like a modern tycoon/park-builder game. Smooth, rounded, softly 3D-rendered shapes. Soft studio lighting from the upper left, gentle shading and ambient occlusion. Rich, friendly, saturated colors. Creatures are cute and appealing with big friendly eyes and happy expressions - never scary, even dragons and dinosaurs.
+
+ANGLE: True 2:1 isometric view, camera looking down from the front-right at about 30 degrees, the same angle for every image.
+
+FRAMING: One single object only, centered, completely visible (nothing cut off), filling about 85% of the image. Square 1024x1024.
+
+BACKGROUND: Fully transparent background (PNG). No ground tile, no grass patch, no scenery. Only a small soft contact shadow directly under the object.
+
+NEVER: no text, no letters, no numbers, no signs with writing, no logos, no border, no people unless I ask.
+
+Reply "ready" and I'll send items one at a time.
+```
+
+2. Ask for one item per message ("A baby dragon creature, green with a cream belly…"). Rides that move come in front-facing parts, like the Ferris wheel's stand, rim and one gondola.
+3. Save the PNGs into `art/incoming/`.
+4. Add each file to `art/art-map.json` (which catalog item it is), then run `python -I tools/convert-art.py` and `npm test`. The creature list per letter is in `shared/park-catalog.js`.
 
 ## For updates
 

@@ -18,6 +18,8 @@
     const mastered = AA.engine.mastered(P).length;
     const name = ctx.settings.childName || 'Your child';
     body.appendChild(el('p', 'p-note', `${name} has mastered ${mastered} of 26 letters and earned ${P.stars} playtime star${P.stars === 1 ? '' : 's'}. A letter is mastered after ${pace.picks} right-first-time picks on ${pace.days} different days.`));
+    const park = AA.park.ensure(P);
+    body.appendChild(el('p', 'p-note', `Park: ${park.creatures.length} creature${park.creatures.length === 1 ? '' : 's'}, ${park.attractions.length} attraction${park.attractions.length === 1 ? '' : 's'}, ${AA.park.wallet(P)} star${AA.park.wallet(P) === 1 ? '' : 's'} saved.`));
     const legend = el('div', 'prog-legend', '<span class="k grey"></span>Not started <span class="k yellow"></span>Learning <span class="k green"></span>Mastered');
     body.appendChild(legend);
     const grid = el('div', 'prog-grid');

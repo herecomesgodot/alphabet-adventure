@@ -119,7 +119,7 @@
 
     // ---- Backup / restore ----
     body.appendChild(el('h2', '', 'Back up and restore'));
-    body.appendChild(el('p', 'p-note', 'A backup is one file with the name, progress, stickers and every recording. Keep it safe (AirDrop or email it to yourself), and open it here on another iPad, iPhone or computer to carry on.'));
+    body.appendChild(el('p', 'p-note', 'A backup is one file with the name, progress, park and every recording. Keep it safe (AirDrop or email it to yourself), and open it here on another iPad, iPhone or computer to carry on.'));
     const bRow = el('div', 'rec-buttons');
     const backupBtn = el('button', 'pbtn primary', 'Back up');
     const restoreBtn = el('button', 'pbtn', 'Restore from a backup…');

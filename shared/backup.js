@@ -2,6 +2,7 @@
 (function (root) {
   'use strict';
 
+  const C = (root.AA && root.AA.parkCatalog) || require('./park-catalog.js');
   const APP = 'alphabet-adventure';
   const VERSION = 1;
 
@@ -50,7 +51,30 @@
     }
     if (!Array.isArray(p.stickers) || !isNum(p.stars)) throw new BackupError('damaged');
     const keep = (list) => (Array.isArray(list) ? list.filter(isLetter) : []);
-    return { letters, stars: p.stars, stickers: keep(p.stickers), newStickers: keep(p.newStickers) };
+    const out = { letters, stars: p.stars, stickers: keep(p.stickers), newStickers: keep(p.newStickers) };
+    if (p.park !== undefined) out.park = cleanPark(p.park, p.stars);
+    return out;
+  }
+
+  // Keeps what the app can show; drops unknown or repeated items rather than failing.
+  function cleanPark(park, stars) {
+    if (!park || typeof park !== 'object' || !isNum(park.spent)) throw new BackupError('damaged');
+    const isIndex = (n) => Number.isInteger(n) && n >= 0;
+    const creatures = [];
+    for (const c of Array.isArray(park.creatures) ? park.creatures : []) {
+      const known = c && C.creatureById(c.id);
+      if (!known || known.letter !== c.letter || !isIndex(c.spot)) continue;
+      if (creatures.some((x) => x.letter === c.letter || x.spot === c.spot)) continue;
+      creatures.push({ letter: c.letter, id: c.id, spot: c.spot });
+    }
+    const attractions = [];
+    for (const a of Array.isArray(park.attractions) ? park.attractions : []) {
+      if (!a || !C.attractionById(a.id) || !isIndex(a.plot)) continue;
+      if (attractions.some((x) => x.id === a.id || x.plot === a.plot)) continue;
+      attractions.push({ id: a.id, plot: a.plot });
+    }
+    const goal = C.attractionById(park.goal) ? park.goal : null;
+    return { creatures, attractions, goal, spent: Math.min(park.spent, stars) };
   }
 
   function cleanSettings(s) {

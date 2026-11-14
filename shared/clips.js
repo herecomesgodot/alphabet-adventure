@@ -2,6 +2,7 @@
 (function (root) {
   'use strict';
   const D = root.AA && root.AA.data ? root.AA.data : require('./data.js');
+  const P = root.AA && root.AA.parkCatalog ? root.AA.parkCatalog : require('./park-catalog.js');
 
   const CATALOGUE = {};
   for (const L of D.LETTERS) {
@@ -24,6 +25,13 @@
     ['hi', 'Hi'], ['goodbye', 'Bye bye! See you soon'], ['rest', 'Time to rest. Night night!'],
     ['sticker-new', 'A new sticker!'],
   ]);
+  add('park', [
+    ['pick-friend', 'Pick a friend!'], ['or', 'or'], ['we-built', 'Look what we built!'],
+    ['says', 'says'], ['is-for', 'is for'], ['is-in', 'is in'],
+  ]);
+  for (const L of D.LETTERS) {
+    for (const c of P.CREATURES[L]) CATALOGUE['creature-' + c.id] = { text: c.name, group: 'park' };
+  }
 
   const part = (id) => ({ id, text: CATALOGUE[id].text });
 
@@ -33,7 +41,24 @@
 
   const LEAD = { pop: 'pop-the', where: 'where-is', find: 'can-you-find', trace: 'trace-the' };
 
-  function compose(kind, letter, recorded) {
+  // Letter sound when the creature starts with it; otherwise the letter's name.
+  function creatureLetter(L, recorded, id) {
+    const c = P.creatureById(id);
+    return c && !c.soundMatches ? part('name-' + L) : letterPart(L, recorded);
+  }
+
+  // extra: a creature id for 'meet', a list of creature ids for 'offer'.
+  function compose(kind, letter, recorded, extra) {
+    if (kind === 'meet') {
+      const c = P.creatureById(extra);
+      if (c && !c.soundMatches) return [part('name-' + letter), part(extra === 'ox' ? 'is-in' : 'is-for'), part('creature-' + extra)];
+      return [letterPart(letter, recorded), part('creature-' + extra)];
+    }
+    if (kind === 'offer') {
+      const names = extra.filter((id) => CATALOGUE['creature-' + id]).map((id) => part('creature-' + id));
+      if (names.length > 1) names.splice(names.length - 1, 0, part('or'));
+      return [creatureLetter(letter, recorded, extra[0]), part('pick-friend')].concat(names);
+    }
     if (kind === 'greet') return [part('hi'), part('child-name')];
     if (kind === 'thats') return [part('thats'), part('name-' + letter)];
     if (kind === 'sound') return [letterPart(letter, recorded)];
