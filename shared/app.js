@@ -101,8 +101,8 @@
     home.setAttribute('aria-label', 'Home');
     home.addEventListener('click', () => ctx.go('#/'));
     const muted = el('button', 'chrome-muted round-btn', AA.art.mutedIcon());
-    muted.setAttribute('aria-label', 'Sound is off');
-    muted.addEventListener('click', () => { AA.voice.unlock(); muted.classList.remove('show'); });
+    muted.setAttribute('aria-label', 'Try sound again');
+    muted.addEventListener('click', () => AA.voice.retry());
     AA.voice.onMuted((isMuted) => muted.classList.toggle('show', isMuted));
     chrome.append(home, muted);
     document.body.appendChild(chrome);
@@ -120,7 +120,7 @@
     document.body.appendChild(gate);
     const go = () => {
       gate.removeEventListener('pointerup', go);
-      AA.voice.unlock();
+      AA.voice.unlock(true);
       AA.storage.persist();
       gate.remove();
       started = true;

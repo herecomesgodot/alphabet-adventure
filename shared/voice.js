@@ -6,8 +6,7 @@
   const AA = root.AA;
 
   let audioCtx = null;
-  let voice = null;
-  let noVoices = false;
+  let retry = null;
   let childName = '';
   let token = 0;
   let current = null;
@@ -20,7 +19,8 @@
   }
 
   function chooseVoice() {
-    const all = speechSynthesis.getVoices();
+    let all;
+    try { all = speechSynthesis.getVoices(); } catch { return null; }
     if (!all.length) return null;
     const en = all.filter((v) => /^en[-_]/i.test(v.lang));
     const us = en.filter((v) => /US/i.test(v.lang));
@@ -29,37 +29,50 @@
       const v = en.find((x) => x.name.includes(name));
       if (v) return v;
     }
-    return us[0] || en[0] || all[0];
+    return us[0] || en[0] || null;
   }
 
-  function initVoices() {
-    if (!('speechSynthesis' in root)) { noVoices = true; return; }
-    voice = chooseVoice();
-    speechSynthesis.onvoiceschanged = () => { voice = chooseVoice(); noVoices = !voice; };
-    setTimeout(() => { if (!speechSynthesis.getVoices().length) noVoices = true; }, 1000);
-  }
-
-  api.unlock = function () {
+  // The voice list may be empty at launch. Ask again on each utterance and
+  // let the browser choose its default if the list still isn't ready.
+  function wake() {
+    try {
+      if (root.speechSynthesis?.paused) speechSynthesis.resume();
+    } catch { /* A recording may still be playable. */ }
     try {
       const Ctx = root.AudioContext || root.webkitAudioContext;
-      if (Ctx && !audioCtx) audioCtx = new Ctx();
-      if (audioCtx && audioCtx.state !== 'running') audioCtx.resume();
-      // A silent buffer finishes iOS's unlock.
-      if (audioCtx) {
-        const src = audioCtx.createBufferSource();
-        src.buffer = audioCtx.createBuffer(1, 1, 22050);
-        src.connect(audioCtx.destination);
-        src.start(0);
+      if (Ctx && (!audioCtx || audioCtx.state === 'closed')) audioCtx = new Ctx();
+      if (audioCtx && audioCtx.state !== 'running') {
+        const ctx = audioCtx;
+        ctx.resume().catch(() => {
+          if (ctx === audioCtx && ctx.state !== 'running' && !document.hidden) notifyMuted(true);
+        });
       }
-      if ('speechSynthesis' in root) {
-        const u = new SpeechSynthesisUtterance(' ');
-        u.volume = 0;
-        speechSynthesis.speak(u);
-      }
-      setTimeout(() => notifyMuted(!!audioCtx && audioCtx.state !== 'running'), 600);
-    } catch (e) {
-      notifyMuted(true);
+    } catch { notifyMuted(true); }
+  }
+
+  api.unlock = function (audible = false) {
+    wake();
+    if (audible && audioCtx) chime(token);
+    // Prime speech from the Play gesture as well as starting Web Audio.
+    if (audible && root.speechSynthesis && root.SpeechSynthesisUtterance) {
+      try {
+        speechSynthesis.speak(new SpeechSynthesisUtterance(' '));
+        current = { stop: () => { try { speechSynthesis.cancel(); } catch {} } };
+      } catch { /* The first prompt will retry with the selected voice. */ }
     }
+    if (audioCtx) {
+      const ctx = audioCtx;
+      setTimeout(() => {
+        if (ctx === audioCtx && !document.hidden && ctx.state !== 'running') notifyMuted(true);
+      }, 650);
+    }
+  };
+
+  api.retry = function () {
+    const replay = retry;
+    api.unlock(!replay);
+    if (replay) return replay();
+    if (audioCtx?.state === 'running') notifyMuted(false);
   };
 
   api.setChildName = (n) => { childName = n || ''; };
@@ -82,37 +95,71 @@
 
   function playBuffer(buf, my) {
     return new Promise((resolve) => {
-      if (my !== token) return resolve();
+      if (my !== token || !audioCtx || audioCtx.state === 'closed') return resolve(false);
       const src = audioCtx.createBufferSource();
       src.buffer = buf;
       src.connect(audioCtx.destination);
-      src.onended = resolve;
-      // If iOS interrupts audio (a call, Siri), onended may never fire.
-      setTimeout(resolve, buf.duration * 1000 + 1500);
-      current = { stop: () => { try { src.stop(); } catch (e) { /* already stopped */ } resolve(); } };
-      src.start(0);
-      notifyMuted(audioCtx.state !== 'running');
+      const finish = (ok) => {
+        clearTimeout(timeout);
+        src.onended = null;
+        if (!ok) { try { src.stop(); } catch { /* already stopped */ } }
+        if (current === task) current = null;
+        resolve(ok);
+      };
+      const task = { stop: () => finish(false) };
+      const timeout = setTimeout(task.stop, buf.duration * 1000 + 900);
+      src.onended = () => finish(true);
+      current = task;
+      try { src.start(0); } catch { finish(false); }
     });
   }
 
-  function speak(text, my) {
+  function utter(text, voice, my) {
     return new Promise((resolve) => {
-      if (my !== token || !text) return resolve();
-      if (noVoices || !('speechSynthesis' in root)) return chime(my).then(resolve);
-      const u = new SpeechSynthesisUtterance(text);
-      if (voice) u.voice = voice;
-      u.lang = voice ? voice.lang : 'en-US';
-      u.rate = 0.85;
-      u.pitch = 1.1;
-      let done = false;
-      const finish = () => { if (!done) { done = true; resolve(); } };
-      u.onend = finish;
-      u.onerror = finish;
-      // iOS sometimes never fires onend; don't let the game wait forever.
-      setTimeout(finish, 1200 + text.length * 110);
-      current = { stop: () => { speechSynthesis.cancel(); finish(); } };
-      speechSynthesis.speak(u);
+      if (my !== token) return resolve('cancelled');
+      const synth = root.speechSynthesis;
+      let timer, done = false;
+      function finish(result) {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        if (current === task) current = null;
+        resolve(result);
+      }
+      const task = { stop() {
+        finish('cancelled');
+        try { synth.cancel(); } catch { /* engine unavailable */ }
+      }};
+      try {
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = voice?.lang || 'en-US';
+        if (voice) u.voice = voice;
+        u.volume = 1;
+        u.rate = 0.85;
+        u.pitch = 1.1;
+        u.onend = () => finish('ok');
+        u.onerror = e => finish(e.error || 'failed');
+        current = task;
+        // Cancel stalled speech before a later tap can unstick an old prompt.
+        timer = setTimeout(() => {
+          finish('timeout');
+          try { synth.cancel(); } catch { /* engine unavailable */ }
+        }, 1800 + text.length * 120);
+        if (synth.paused) synth.resume();
+        synth.speak(u);
+      } catch { finish('failed'); }
     });
+  }
+
+  async function speak(text, my) {
+    if (my !== token || !text) return true;
+    if (!root.speechSynthesis || !root.SpeechSynthesisUtterance) return false;
+    const voice = chooseVoice();
+    let result = await utter(text, voice, my);
+    if (voice && my === token && !['ok','not-allowed','cancelled','timeout'].includes(result)) {
+      result = await utter(text, null, my);
+    }
+    return result === 'ok';
   }
 
   function chime(my) {
@@ -138,55 +185,67 @@
     token++;
     if (current) current.stop();
     current = null;
-    if ('speechSynthesis' in root) speechSynthesis.cancel();
+    if (retry) notifyMuted(false);
+    retry = null;
   };
 
-  // parts: [{id, text}] from AA.clips. Consecutive unrecorded non-letter parts are joined.
-  function wake() {
-    if (audioCtx && audioCtx.state !== 'running') audioCtx.resume().catch(() => {});
+  // Resume on a return to the app and, when required, in the next real tap.
+  function resumeIfNeeded() {
+    if (!document.hidden && audioCtx && (audioCtx.state !== 'running' || root.speechSynthesis?.paused)) wake();
   }
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
+  document.addEventListener('visibilitychange', resumeIfNeeded);
+  document.addEventListener('pointerup', resumeIfNeeded, true);
+  root.addEventListener('pageshow', resumeIfNeeded);
+
+  function result(my, ok, replay) {
+    if (my !== token) return;
+    retry = ok ? null : replay;
+    notifyMuted(!ok);
+    if (!ok && audioCtx?.state === 'running') chime(my);
+  }
 
   api.say = async function (parts) {
     api.stop();
     wake();
-    const my = ++token;
-    const isLetter = (id) => /^(name|sound)-/.test(id);
-    let pending = [];
-    const flush = async () => {
-      if (pending.length) { const t = pending.join(' '); pending = []; await speak(t, my); }
-    };
+    const my = token;
+    // Keep recorded sounds and letter names separate. Combining only the
+    // ordinary words lets the first phrase start inside a speaker tap.
+    const sequence = [];
     for (const p of parts) {
-      if (my !== token) return;
       const text = p.id === 'child-name' ? childName : p.text;
-      if (api.recorded.has(p.id)) {
-        await flush();
-        let buf = null;
-        try { buf = await bufferFor(p.id); } catch (e) { buf = null; }
-        if (buf) await playBuffer(buf, my);
-        else await speak(text, my);
-      } else if (isLetter(p.id)) {
-        await flush();
-        await speak(text, my);
-      } else {
-        pending.push(text);
-      }
+      const recorded = api.recorded.has(p.id);
+      const words = !recorded && !/^(name|sound)-/.test(p.id);
+      const last = sequence[sequence.length - 1];
+      if (words && last?.words && text) last.text += ' ' + text;
+      else if (text || recorded) sequence.push({ id:p.id, text, recorded, words });
     }
-    await flush();
+    let ok = true;
+    for (const item of sequence) {
+      if (my !== token) return;
+      if (item.recorded) {
+        try {
+          const buf = await bufferFor(item.id);
+          if (buf && await playBuffer(buf, my)) continue;
+        } catch { /* Try the device voice without changing the saved clip. */ }
+      }
+      if (!item.text || !await speak(item.text, my)) ok = false;
+    }
+    result(my, ok, () => api.say(parts));
   };
 
-  // Plays a blob directly (recording studio playback).
   api.playBlob = async function (blob) {
     api.stop();
-    const my = ++token;
-    if (!audioCtx) api.unlock();
     wake();
-    const buf = await audioCtx.decodeAudioData(await blob.arrayBuffer());
-    await playBuffer(buf, my);
+    const my = token;
+    let ok = false;
+    try {
+      const buf = await audioCtx.decodeAudioData(await blob.arrayBuffer());
+      ok = await playBuffer(buf, my);
+    } catch { /* Keep the take available for a retry. */ }
+    result(my, ok, () => api.playBlob(blob));
   };
 
   api.chime = () => { api.stop(); return chime(++token); };
 
-  initVoices();
   AA.voice = api;
 })(self);
