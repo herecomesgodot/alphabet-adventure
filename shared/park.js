@@ -48,15 +48,15 @@
     return null;
   }
 
-  function choose(progress, letter, id) {
+  function choose(progress, letter, id, target) {
     const park = ensure(progress);
     const existing = park.creatures.find((c) => c.letter === letter);
     if (existing) {
       existing.id = id;
       return { spot: existing.spot };
     }
-    const spot = nextSpot(park);
-    if (spot === null) return { spot: null };
+    const spot = target === undefined ? nextSpot(park) : target;
+    if (!available(park, 'creature', id).includes(spot)) return { spot: null };
     park.creatures.push({ letter, id, spot });
     return { spot };
   }
@@ -88,7 +88,44 @@
   function setGoal(progress, id) { ensure(progress).goal = id; }
 
   // Builds the goal when the jar is full. Returns the built id, or null.
-  function checkGoal(progress, manifest) {
+  // Every open site of the right size can be picked. A full row can still
+  // be rearranged by trading places with another item of the same size.
+  function available(park, kind, id, moving = false) {
+    const animal = kind === 'creature';
+    const list = animal ? park.creatures : park.attractions;
+    const field = animal ? 'spot' : 'plot';
+    const sites = animal ? layout.spots : layout.plots;
+    const size = animal ? 1 : C.attractionById(id)?.size;
+    const current = list.find(e => e.id === id);
+    if (moving && !current) return [];
+    const choices = [], occupied = [];
+    sites.forEach((site, i) => {
+      if ((!animal && site.size !== size) || current?.[field] === i) return;
+      (list.some(e => e[field] === i) ? occupied : choices).push(i);
+    });
+    return moving && !choices.length ? occupied : choices;
+  }
+
+  function move(park, kind, id, target) {
+    if (!available(park, kind, id, true).includes(target)) return false;
+    const animal = kind === 'creature';
+    const list = animal ? park.creatures : park.attractions;
+    const field = animal ? 'spot' : 'plot';
+    const item = list.find(e => e.id === id);
+    const swap = list.find(e => e[field] === target);
+    if (swap) swap[field] = item[field];
+    item[field] = target;
+    return true;
+  }
+
+  function readyGoal(progress, manifest) {
+    const park = ensure(progress);
+    const item = C.attractionById(park.goal);
+    if (!item || owned(park, item.id) || !manifest[item.id] || item.tier > unlockedTier(progress)) return null;
+    return wallet(progress) >= item.price ? item.id : null;
+  }
+
+  function checkGoal(progress, manifest, target) {
     const park = ensure(progress);
     if (!park.goal) return null;
     const item = C.attractionById(park.goal);
@@ -97,8 +134,9 @@
       return null;
     }
     if (wallet(progress) < item.price) return null;
-    const plot = nextPlot(park, item.size);
-    if (plot === null) return null;
+    if (!readyGoal(progress, manifest)) return null;
+    const plot = target === undefined ? nextPlot(park, item.size) : target;
+    if (!available(park, 'attraction', item.id).includes(plot)) return null;
     park.attractions.push({ id: item.id, plot });
     park.spent += item.price;
     park.goal = null;
@@ -112,7 +150,7 @@
 
   const api = {
     configure, ensure, wallet, pending, choicesFor, choose, buildMenu, setGoal, checkGoal,
-    unlockedTier, visitorCount, nextSpot, nextPlot,
+    unlockedTier, visitorCount, nextSpot, nextPlot, available, move, readyGoal,
   };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else (root.AA = root.AA || {}).park = api;

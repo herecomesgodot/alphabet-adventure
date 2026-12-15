@@ -1,4 +1,4 @@
-.screen.park { background: #6FC6E8; }
+.screen.park { background: radial-gradient(ellipse at 46% 43%, #9ceadf, #56c9d8 65%, #3caaca); }
 .park-viewport { position: absolute; inset: 0; overflow: hidden; touch-action: none; cursor: grab; }
 .park-world { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
 .park-world.gliding { transition: transform .6s cubic-bezier(.2, .8, .2, 1); }
@@ -23,7 +23,7 @@
 .wheel-arm { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
 .wheel-gondola { position: absolute; left: 0; top: 0; }
 .wheel-swing { position: absolute; left: 0; top: 0; }
-.wheel-swing img { position: relative; }
+.wheel-swing img { top: 0; bottom: auto; z-index: 2; }
 
 /* ---- Overlay ---- */
 .park-overlay { position: absolute; inset: 0; pointer-events: none; z-index: 60; }
@@ -99,17 +99,107 @@
 .park-statue.tapped .statue-art { animation: wobble .5s ease-in-out; }
 
 .park-attraction.tapped > img { animation: hop-tap .6s cubic-bezier(.3, 1.6, .5, 1); transform-origin: 50% 100%; }
-.park-wheel .wheel-rim { animation: spin 14s linear infinite; }
-.park-wheel .wheel-swing { animation: spin-back 14s linear infinite; }
-.park-wheel.fast .wheel-rim, .park-wheel.fast .wheel-swing { animation-duration: 3.5s; }
-@keyframes spin { to { transform: rotate(360deg); } }
-@keyframes spin-back { to { transform: rotate(-360deg); } }
-
 .smoke-puff { position: absolute; z-index: 65; width: 22px; height: 22px; margin: -11px; border-radius: 50%; background: #E6E6EA;
   pointer-events: none; animation: puff 1.3s ease-out forwards; }
 @keyframes puff { 0% { transform: translate(0, 0) scale(.3); opacity: .95; } 100% { transform: translate(46px, -40px) scale(1.9); opacity: 0; } }
 
 .park-visitor { position: absolute; left: 0; top: 0; pointer-events: none; will-change: transform; }
 .park-visitor svg, .park-visitor img { display: block; }
-.park-visitor.walking svg, .park-visitor.walking img { animation: stroll .45s ease-in-out infinite alternate; }
-@keyframes stroll { to { transform: translateY(-2px); } }
+
+.park-statue .statue-art {left: 1px;right:1px;top:0;height:31px;border-radius:8px;box-shadow:0 0 0 2px #e7e2d8;}
+.park-statue .statue-base {width:34px;height:20px;}
+.park-item::before {inset:50% auto auto 50%;transform:translate(-50%,-50%);width:max(100%, var(--hit-size));height:max(100%, var(--hit-size));}
+.park-zoom {position:absolute;top:calc(14px + var(--safe-t));left:calc(14px + var(--safe-l));display:flex;gap:5px;}
+.map-tool {display:grid;place-items:center;width:50px;height:50px;background:#fff9e7;border:3px solid white;border-radius:17px;box-shadow:0 4px 0 #33787655;color:#22535b;font-size:32px;font-weight:800;line-height:1;}
+.map-tool svg {width:78%;height:78%;}
+.map-tool:active {transform: translateY(2px);}
+.park-viewport {touch-action:none;}
+.park-ground {pointer-events:none;}
+.lake-glint {animation:glint 4s ease-in-out infinite alternate;}
+@keyframes glint {to {transform:translateX(8px);opacity:.45;}}
+@media (max-width:470px) {
+  .park-gates {padding:6px 7px;gap:7px;}
+  .park-gate {width:clamp(48px,15vw,63px);height:52px;}
+  .park-buddy {width:17vw;height:17vw;bottom:calc(12px + var(--safe-b));left:2px;}
+  .island-gear {right:1px;}
+}
+
+.map-tool[hidden]{display:none}
+.park-tools {position:absolute;left:calc(14px + var(--safe-l));top:calc(72px + var(--safe-t));display:flex;gap:6px}
+.park-tools button:first-child {background:#ffda68;}
+.move-list {display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));width:min(85vw,610px);max-height:60%;gap:12px;overflow:auto;touch-action:pan-y;padding:12px 8px 22px;}
+.move-list .pick-card{width:100%;height:auto;aspect-ratio:1;min-height:0;min-width:0;padding:5px;border-radius:20px;}
+.move-list img{position:absolute;inset:8%;width:84%;height:84%;}
+.placing .park-overlay,.placing .park-buddy {visibility:hidden;}
+.park-sheet.site-picker{background:#123f5526;animation:none;}
+.site-preview {position:absolute;top:calc(var(--safe-t) + 10px);left:50%;transform:translateX(-50%);background:#fffbdf;border:4px solid white;border-radius:24px;box-shadow:0 5px 0 #25555433;width:74px;height:74px;padding:4px;}
+.site-preview img{width:100%;height:100%;object-fit:contain;}
+.site-pages {position:absolute;bottom:calc(var(--safe-b) + 10px);display:flex;align-items:center;gap:10px;max-width:94%;}
+.site-dots {display:flex;gap:5px;background:#214f5acc;border-radius:40px;padding:9px;flex-wrap:wrap;max-width:46vw;}
+.site-dots i {width:8px;height:8px;border-radius:50%;background:#ffffff66;}
+.site-dots .active{background:#ffe04e}
+.site-pin {position:absolute;width:58px;height:58px;color:#126143;background:#c3fb62;border-radius:50%;margin:-29px 0 0 -29px;border:4px solid #ffffed;box-shadow:0 5px #408658,0 0 20px #ffff9f;animation:spot-pulse 1.6s ease-in-out infinite;}
+.site-pin::before{content:"";position:absolute;inset:-9px;border:2px solid #ffffd1;border-radius:100%}
+@keyframes spot-pulse {50%{box-shadow:0 5px #408658,0 0 0 8px #fffab961,0 0 26px 9px #fffc83;}}
+@media(max-height:460px){.site-preview{width:58px;height:58px}.park-tools{top:calc(68px + var(--safe-t))}}
+
+.save-note {position:absolute;z-index:91;top:20%;left:10%;max-width:80%;background:white;padding:12px;border-radius:16px;}
+
+
+/* Each guest is anchored between the feet. A little room above the canvas
+   allows hair and the balloon to move freely without shifting the shadow. */
+.guest-art {
+  position:absolute;
+  left:0; bottom:-3.125%;
+  width:100%; height:107.8125%;
+  pointer-events:none;
+}
+.park-visitor.walking::before {
+  content:""; position:absolute; bottom:-2%; left:26%; width:48%; height:8%;
+  background:#31482d27; border-radius:50%;
+}
+.park-visitor .souvenir {
+  position:absolute; left:16%; top:12%; width:68%; height:72%; pointer-events:none;
+}
+.park-visitor .souvenir svg {width:100%;height:100%;overflow:visible}
+.park-visitor[data-art="visitor-3"] .souvenir,
+.park-visitor[data-art="visitor-4"] .souvenir {transform:scaleX(-1);}
+.park-visitor.aboard .souvenir {display:none}
+.park-visitor.sitting .guest-art {transform:translateY(10%);}
+.park-visitor.aboard {top:auto;bottom:11px;left:50%;z-index:0!important;transform:translateX(-50%) scale(.8)!important;transform-origin:bottom center;}
+.wheel-swing .park-visitor.aboard {
+  /* Put the passenger over the painted glass, within the cabin window. */
+  bottom:-28px; z-index:3!important;
+  transform:translateX(-50%) scale(.54)!important;
+  clip-path:inset(calc(100% - 20px) 0 6px);
+}
+.ride-stage{position:absolute;left:50%;top:72%;pointer-events:none;}
+.ride-post {position:absolute;z-index:10;bottom:-8px;left:-6px;width:12px;height:46px;background:linear-gradient(90deg,#bf5731,#ffc959,#fcf19a,#cf7326);border-radius:4px;}
+.ride-seat {position:absolute;left:-15px;top:-12px;width:30px;height:24px}
+.ride-seat > svg{position:relative;z-index:1;width:100%;height:100%;}
+.merry .ride-seat::before {content:"";position:absolute;left:12px;top:-16px;height:39px;width:2px;background:#d38c28;}
+.merry .park-visitor.aboard {left:36%;bottom:10px;}
+.merry>img {clip-path:polygon(0 0,100% 0,100% 51%,0 51%,0 82%,100% 82%,100% 100%,0 100%);}
+.cups>img {clip-path:polygon(0 0,100% 0,100% 39%,0 39%,0 81%,100% 81%,100% 100%,0 100%);}
+.cups .ride-stage{top:65%}
+.cups .ride-post{height:32px;}
+.ride-spark,.kernel {position:absolute;left:50%;top:30%;width:8px;height:8px;opacity:0;background:#ffe152;clip-path:polygon(50% 0,65% 35%,100% 50%,65% 65%,50% 100%,35% 65%,0 50%,35% 35%);animation:scatter .95s ease-out;pointer-events:none;}
+.kernel{background:#ffefa2;clip-path:none;box-shadow:3px 1px #fff9cf,-2px 3px #ffcb56;border-radius:50%;width:5px;height:5px;}
+@keyframes scatter{0%{opacity:1}55%{opacity:1;transform:translate(var(--fly-x),-38px) rotate(90deg)}100%{transform:translate(var(--fly-x),4px) rotate(220deg);opacity:0}}
+
+.falls{stroke-dasharray:7 6;animation:fall .7s linear infinite}
+@keyframes fall{to{stroke-dashoffset:-26}}
+.duck-family{animation:swim-about 20s ease-in-out infinite}
+@keyframes swim-about{0%,100%{transform:translate(-30px,4px)}46%{transform:translate(80px,12px)}50%{transform:translate(80px,12px) scaleX(-1)}96%{transform:translate(-30px,4px) scaleX(-1)}}
+.park-creature[data-id=otter]:not(.tapped)>img,.park-creature[data-id=penguin]:not(.tapped)>img {animation:waddle 10s ease-in-out infinite;}
+@keyframes waddle{0%,15%,100%{transform:translateX(-6px)}24%,65%{transform:translateX(2px) rotate(5deg)}31%,53%{transform:translateX(7px) rotate(-4deg)}}
+.park-creature[data-id=octopus]:not(.tapped)>img {animation:bobble 3.5s ease-in-out infinite;}
+@keyframes bobble{50%{transform:translate(4px,2px) rotate(-8deg)}}
+.park-attraction.arriving {animation:build-up .7s ease-out;}
+@keyframes build-up {0%{clip-path:inset(100% 0 0)}80%{clip-path:inset(0);transform:scale(1.06)}100%{transform:none}}
+.park-buddy {pointer-events:none}
+@media (prefers-reduced-motion:reduce){.park *{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+.park-attraction[data-id=balloons] > img { transform-origin:50% 100%; animation:sway 3.3s ease-in-out infinite alternate;}
+@keyframes sway{from{transform:rotate(-1deg)}to{transform:rotate(2deg)}}
+.park-jar:not(.has-goal) .jar-empty::before{content:"";position:absolute;left:22%;width:56%;top:25%;height:52%;background:#fff5b4;clip-path:polygon(50% 0,64% 32%,100% 38%,73% 62%,79% 100%,50% 81%,17% 100%,26% 62%,0 38%,36% 32%);}

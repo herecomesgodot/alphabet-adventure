@@ -10,7 +10,13 @@
     const C = AA.parkCatalog;
     let alive = true;
     let busy = true; // until the arrival step has run, so nothing opens on top of it
-    const save = () => ctx.save().catch(() => {});
+    const save = () => ctx.save().catch(() => {
+      if (!alive || screen.querySelector('.save-note')) return;
+      const note=el('div','save-note');
+      note.textContent='Changes are on screen only. Check device storage.';
+      screen.append(note);
+      setTimeout(()=>note.remove(),6000);
+    });
 
     function pictureFor(id, letter) {
       const art = manifest[id];
@@ -59,50 +65,174 @@
       else buddy.say(AA.clips.compose('offer', letter, AA.voice.recorded, ids));
     }
 
-    async function pick(letter, id, sheet) {
-      if (sheet.dataset.done) return;
-      sheet.dataset.done = '1';
-      AA.voice.stop();
-      AA.park.choose(ctx.progress, letter, id);
-      await save();
-      sheet.classList.add('closing');
-      setTimeout(() => sheet.remove(), 300);
-      api.drawGround();
-      const entry = ctx.progress.park.creatures.find((c) => c.letter === letter);
-      const node = api.placeItem(entry, 'creature');
-      buddy.set('cheer', 1600);
-      await arrive(node);
-      if (!alive) return;
-      if (!C.isStatue(id)) await buddy.say(AA.clips.compose('meet', letter, AA.voice.recorded, id));
-      busy = false;
-      // Then anything he saved up for builds on the same visit.
-      if (alive) await tryBuild();
+    // A placement is provisional until a glowing site is tapped.
+    const P=ctx.progress.park;
+    const rules=AA.park, L=AA.parkLayout;
+    const tool=(name,path,fn)=>{
+      const button=el('button','map-tool','<svg viewBox="0 0 40 40" aria-hidden="true"><path d="'+path+'" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="4" fill="none"/></svg>');
+      button.setAttribute('aria-label',name);
+      button.onclick=fn;
+      return button;
+    };
+    const cross='M11 11L29 29M29 11L11 29';
+    const moveButton=tool('Move something','M20 4v32M4 20h32M15 9l5 -5 5 5M15 31l5 5 5 -5M9 15l-5 5 5 5M31 15l5 5 -5 5',openMove);
+    const undoButton=tool('Undo','M13 7L4 16l9 9M5 16h19a10 9 0 1 1 0 18h-8',undo);
+    const toolbar=el('div','park-tools');
+    toolbar.append(moveButton,undoButton);
+    api.overlay.append(toolbar);
+    let undoState=null, stopPicking=null;
+    function refreshButtons() {
+      const affordable=rules.readyGoal(ctx.progress,manifest);
+      jar.classList.toggle('full',!!affordable);
+      buildBtn.classList.toggle('ready',!!affordable || (!P.goal && !!rules.buildMenu(ctx.progress,manifest).length));
+      moveButton.hidden=!P.creatures.length && !P.attractions.length;
+      undoButton.hidden=!undoState;
+      api.refreshJar();
+    }
+    function undo() {
+      if(!undoState || busy) return;
+      const {snapshot,center}=undoState;
+      Object.assign(P,snapshot);
+      undoState=null;
+      save();
+      api.redraw();
+      api.focusOn(...center,true);
+      refreshButtons();
+      buddy.set('wave',800);
+    }
+    function openMove() {
+      if(busy) return;
+      const sheet=el('div','park-sheet park-move');
+      const close=tool('Close',cross,()=>{ AA.voice.stop();sheet.remove(); });
+      close.classList.add('sheet-close');
+      const row=el('div','move-list');
+      for(const entry of [...P.attractions,...P.creatures]) {
+        const kind=entry.letter?'creature':'attraction';
+        const info=entry.letter?C.creatureById(entry.id):C.attractionById(entry.id);
+        if(!info)continue;
+        const button=el('button','pick-card',pictureFor(entry.id,entry.letter));
+        button.setAttribute('aria-label','Move '+(info.name||entry.letter));
+        button.onclick=()=>{sheet.remove(); pickSite(kind,entry.id,entry.letter,true);};
+        row.append(button);
+      }
+      sheet.append(row,close);
+      screen.append(sheet);
+      buddy.say([AA.clips.part('pick-move')]);
     }
 
-    // ---- Building ----------------------------------------------------------
-
-    async function tryBuild() {
-      const built = AA.park.checkGoal(ctx.progress, manifest);
-      api.refreshJar();
+    function pickSite(kind,id,letter,moving=false) {
+      const animal=kind==='creature';
+      const sites=animal?L.SPOTS:L.PLOTS;
+      const options=rules.available(P,kind,id,moving);
+      if(!options.length){ busy=false;return; }
+      busy=true;
+      const sheet=el('div','park-sheet site-picker');
+      const close=tool('Close',cross,cancel);
+      close.classList.add('sheet-close');
+      const card=el('div','site-preview',pictureFor(id,letter));
+      const pins=el('div','site-pins');
+      const pages=el('div','site-pages');
+      sheet.append(pins,close,card,pages);
+      screen.classList.add('placing');
+      screen.append(sheet);
+      AA.voice.stop();
+      buddy.say([AA.clips.part('pick-site')]);
+      let page=0,done=false;
+      // Nearby sites are presented together. Split the group whenever the
+      // map would have to shrink too far or two touch targets would collide.
+      function show() {
+        const {vw,vh}=api.view();
+        const groups=L.groupSites(vw,vh,sites,options);
+        for(const group of groups)for(const g of group)g.pos=api.at(...L.center(sites[g.index]));
+        page=(page+groups.length)%groups.length;
+        const group=groups[page];
+        api.frameSites(group.map(g=>g.pos));
+        const {panX,panY,scale}=api.view();
+        pins.replaceChildren();
+        for(const {index,pos} of group) {
+          const button=tool('Place here '+(index+1),'M20 8v24M8 20h24',()=>commit(index));
+          button.classList.add('site-pin');
+          button.dataset.index=index;
+          button.style.left=(panX+scale*pos[0])+'px';
+          button.style.top=(panY+scale*pos[1])+'px';
+          pins.append(button);
+        }
+        pages.replaceChildren();
+        if(groups.length>1){
+          const dots=el('div','site-dots');
+          groups.forEach((_,i)=>dots.append(el('i',page===i?'active':'')));
+          pages.append(tool('Previous spots','M24 9L13 20l11 11',()=>{page--;show();}),dots,
+            tool('More spots','M16 9l11 11 -11 11',()=>{page++;show();}));
+        }
+      }
+      function finish() {
+        done=true;
+        removeEventListener('resize',show);
+        sheet.remove();
+        screen.classList.remove('placing');
+        api.frameSites(null);
+        stopPicking=null;
+        AA.voice.stop();
+      }
+      function cancel(){
+        if(done)return;
+        finish();
+        busy=false;
+        refreshButtons();
+      }
+      function commit(index) {
+        if(done || !alive)return;
+        const snapshot=JSON.parse(JSON.stringify(P));
+        const ok=moving ? rules.move(P,kind,id,index)
+          : animal ? rules.choose(ctx.progress,letter,id,index).spot===index
+          : P.goal===id && rules.checkGoal(ctx.progress,manifest,index)===id;
+        if(!ok){cancel();return;}
+        const center=L.center(sites[index]);
+        const original=(animal?snapshot.creatures:snapshot.attractions).find(e=>e.id===id);
+        undoState={snapshot,center:original?L.center(sites[animal?original.spot:original.plot]):center};
+        finish();
+        reveal(kind,id,letter,moving);
+      }
+      stopPicking=finish;
+      addEventListener('resize',show);
+      show();
+    }
+    async function reveal(kind,id,letter,moving) {
+      save();
       refreshButtons();
-      if (!built) return false;
-      busy = true;
-      await save();
-      api.drawGround();
-      const entry = ctx.progress.park.attractions.find((a) => a.id === built);
-      const node = api.placeItem(entry, 'attraction');
-      buddy.set('cheer', 1600);
+      api.redraw();
+      const node=api.placed.get(kind+':'+(letter||id));
+      if(!node){busy=false;return;}
+      buddy.set('cheer',1300);
       await arrive(node);
-      if (!alive) return true;
-      await buddy.say([AA.clips.part('we-built')]);
-      busy = false;
-      api.refreshJar();
+      if(!alive)return;
+      api.invite?.(id);
+      busy=false;
+      if(!moving){
+        if(letter && !C.isStatue(id)) await buddy.say(AA.clips.compose('meet',letter,AA.voice.recorded,id));
+        else if(!letter) buddy.say([AA.clips.part('we-built')]);
+        if(letter && alive && !busy && !screen.querySelector('.park-sheet')) tryBuild();
+      }
+    }
+    function pick(letter,id,sheet) {
+      if(!sheet.isConnected)return;
+      sheet.remove();
+      AA.voice.stop();
+      const current=P.creatures.find(c=>c.letter===letter);
+      if(current) {
+        rules.choose(ctx.progress,letter,id);
+        reveal('creature',id,letter,false);
+      } else pickSite('creature',id,letter);
+    }
+    function tryBuild() {
       refreshButtons();
+      const id=rules.readyGoal(ctx.progress,manifest);
+      if(!id)return false;
+      pickSite('attraction',id);
       return true;
     }
-
     function showBuildMenu() {
-      if (busy) return;
+      if (busy || screen.querySelector('.park-sheet')) return;
       const ids = AA.park.buildMenu(ctx.progress, manifest);
       if (!ids.length) { buddy.set('wave', 1500); return; }
       const sheet = el('div', 'park-sheet park-shop');
@@ -118,12 +248,13 @@
         // How far the jar would be toward this one — a picture of the cost, no numbers.
         card.insertAdjacentHTML('beforeend', `<div class="mini-jar"><div style="height:${Math.round(fill * 100)}%"></div></div>`);
         card.setAttribute('aria-label', item.name);
-        card.addEventListener('click', async () => {
+        card.addEventListener('click', () => {
+          if (!sheet.isConnected || busy) return;
           AA.park.setGoal(ctx.progress, id);
-          await save();
+          save();
           sheet.remove();
           api.refreshJar();
-          if (!(await tryBuild())) buddy.set('cheer', 900);
+          if (!tryBuild()) buddy.set('cheer', 900);
         });
         row.appendChild(card);
       }
@@ -132,15 +263,8 @@
       screen.appendChild(sheet);
     }
 
-    function refreshButtons() {
-      const P = ctx.progress.park;
-      const goal = P.goal && C.attractionById(P.goal);
-      jar.classList.toggle('full', !!goal && AA.park.wallet(ctx.progress) >= goal.price);
-      buildBtn.classList.toggle('ready', !P.goal && AA.park.buildMenu(ctx.progress, manifest).length > 0);
-    }
-
-    buildBtn.addEventListener('click', showBuildMenu);
-    jar.addEventListener('click', showBuildMenu);
+    buildBtn.addEventListener('click',showBuildMenu);
+    jar.addEventListener('click',()=>{if(!busy && !tryBuild())showBuildMenu();});
 
     // One creature offer per visit; otherwise see whether a saved-up goal can be built.
     const start = setTimeout(async () => {
@@ -152,6 +276,6 @@
     }, 450);
     refreshButtons();
 
-    return () => { alive = false; clearTimeout(start); };
+    return () => { alive = false; clearTimeout(start); stopPicking?.(); };
   });
 })(self);

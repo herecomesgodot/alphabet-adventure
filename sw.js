@@ -1,6 +1,6 @@
 // Offline support: keeps a copy of every app file on the device.
 // Bump CACHE on every release so devices pick up the new files.
-const CACHE = 'aa-v1';
+const CACHE = 'aa-park-3';
 const FILES = [
   './',
   'index.html',
@@ -70,7 +70,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('aa-') && k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });

@@ -26,6 +26,7 @@
     ['sticker-new', 'A new sticker!'],
   ]);
   add('park', [
+    ['pick-site', 'Tap a glowing spot!'], ['pick-move', 'What shall we move?'],
     ['pick-friend', 'Pick a friend!'], ['or', 'or'], ['we-built', 'Look what we built!'],
     ['says', 'says'], ['is-for', 'is for'], ['is-in', 'is in'],
   ]);
