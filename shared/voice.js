@@ -18,6 +18,7 @@
     for (const cb of mutedListeners) cb(isMuted);
   }
 
+  // Recheck on every prompt because the voice list can appear late.
   function chooseVoice() {
     let all;
     try { all = speechSynthesis.getVoices(); } catch { return null; }
@@ -32,9 +33,27 @@
     return us[0] || en[0] || null;
   }
 
-  // The voice list may be empty at launch. Ask again on each utterance and
-  // let the browser choose its default if the list still isn't ready.
+  let recording = false;
+
+  // On supporting phones, use media volume only after a user starts ABC.
+  // Hand the session back to the browser during capture so it can route the mic.
+  function setSession(type) {
+    try {
+      const session = root.navigator?.audioSession;
+      if (session && session.type !== type) session.type = type;
+    } catch { /* Older browsers may expose a read-only session. */ }
+  }
+
+  api.setRecording = function (active) {
+    recording = active;
+    if (active) {
+      api.stop();
+      setSession('auto');
+    } else wake();
+  };
+
   function wake() {
+    if (!recording && !document.hidden) setSession('playback');
     try {
       if (root.speechSynthesis?.paused) speechSynthesis.resume();
     } catch { /* A recording may still be playable. */ }
@@ -191,7 +210,7 @@
 
   // Resume on a return to the app and, when required, in the next real tap.
   function resumeIfNeeded() {
-    if (!document.hidden && audioCtx && (audioCtx.state !== 'running' || root.speechSynthesis?.paused)) wake();
+    if (!document.hidden && !recording && audioCtx) wake();
   }
   document.addEventListener('visibilitychange', resumeIfNeeded);
   document.addEventListener('pointerup', resumeIfNeeded, true);

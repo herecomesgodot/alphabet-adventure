@@ -111,7 +111,13 @@
       status.textContent = 'Get ready…';
       buttons.append(stop);
       try {
-        const blob = await parents.recorder.record(() => { status.textContent = 'Recording… speak now'; });
+        let blob;
+        AA.voice.setRecording?.(true);
+        try {
+          blob = await parents.recorder.record(() => { status.textContent = 'Recording… speak now'; });
+        } finally {
+          AA.voice.setRecording?.(false);
+        }
         if (!blob.size) throw { reason: 'unsupported' };
         pending = blob;
         render();
