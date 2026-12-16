@@ -203,3 +203,10 @@
 .park-attraction[data-id=balloons] > img { transform-origin:50% 100%; animation:sway 3.3s ease-in-out infinite alternate;}
 @keyframes sway{from{transform:rotate(-1deg)}to{transform:rotate(2deg)}}
 .park-jar:not(.has-goal) .jar-empty::before{content:"";position:absolute;left:22%;width:56%;top:25%;height:52%;background:#fff5b4;clip-path:polygon(50% 0,64% 32%,100% 38%,73% 62%,79% 100%,50% 81%,17% 100%,26% 62%,0 38%,36% 32%);}
+/* Fit four routes between the panda and the parent control on narrow screens. */
+@media (max-width: 660px) {
+  .park-gates {gap:clamp(2px,1vw,6px);padding:5px;}
+  .park-gate {width:clamp(44px,14.1vw,66px);height:clamp(46px,14.5vw,59px)}
+  .park-buddy {width:min(16vw,92px);height:min(16vw,92px);left:1px}
+  .park .island-gear {width:clamp(44px,15vw,56px);height:clamp(44px,15vw,56px);right:1px}
+}

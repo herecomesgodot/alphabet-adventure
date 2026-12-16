@@ -285,6 +285,28 @@
     } catch { /* Optional effects must never block a child's response. */ }
   };
 
+  // Short, low-volume tones share the existing audio session. They do not
+  // interrupt spoken letters or change whether a voice prompt needs a retry.
+  api.trainSound = function (departure) {
+    if (recording || !audioCtx || audioCtx.state !== 'running') return;
+    try {
+      const tones=departure ? [[0,587,.21],[0,740,.21],[.24,740,.31],[.24,932,.31]] : [[0,660,.09],[.049,880,.108]];
+      for(const [delay,hz,length] of tones){
+        const t=audioCtx.currentTime+delay;
+        const note=audioCtx.createOscillator();
+        const gain=audioCtx.createGain();
+        note.frequency.setValueAtTime(hz*.96,t);
+        note.frequency.exponentialRampToValueAtTime(hz,t+.029);
+        gain.gain.setValueAtTime(.0001,t);
+        gain.gain.exponentialRampToValueAtTime(departure ? .026 : .039,t+.018);
+        gain.gain.exponentialRampToValueAtTime(.0001,t+length);
+        note.connect(gain).connect(audioCtx.destination);
+        note.start(t);
+        note.stop(t+length+.012);
+      }
+    } catch { /* Letters remain playable even without sound effects. */ }
+  };
+
   api.chime = () => { api.stop(); return chime(++token); };
 
   AA.voice = api;

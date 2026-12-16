@@ -7,6 +7,7 @@
   const GROUP_TITLES = {
     child: 'Your child’s name',
     instruction: 'Instructions',
+    train: 'Word Train',
     praise: 'Cheers',
     other: 'Hello, goodbye and more',
     park: 'Park: creature names and more',
@@ -62,7 +63,7 @@
         if (c.group === 'sound') continue;
         (groups[c.group] = groups[c.group] || []).push([id, c]);
       }
-      for (const g of ['child', 'instruction', 'praise', 'other', 'park', 'name']) {
+      for (const g of ['child', 'instruction', 'praise', 'other', 'train', 'park', 'name']) {
         if (!groups[g]) continue;
         body.appendChild(el('h2', '', GROUP_TITLES[g]));
         for (const [id, c] of groups[g]) {

@@ -78,6 +78,10 @@
 
   // ---- Island places ----
   art.place = function (id) {
+    if (id === 'train') {
+      return '<svg viewBox="0 0 120 100" aria-hidden="true"><ellipse cx="60" cy="81" rx="54" ry="15" fill="#70c364"/><path d="M12 85H108" stroke="#744521" stroke-width="4" stroke-linecap="round"/><g transform="translate(18 3) scale(.37)">' +
+        AA.station.engine.replace(/<svg[^>]*>/, '').replace('</svg>', '') + '</g></svg>';
+    }
     const P = {
       beach: `<svg viewBox="0 0 120 100" aria-hidden="true">
   <ellipse cx="60" cy="88" rx="56" ry="12" fill="#F6D58E"/>

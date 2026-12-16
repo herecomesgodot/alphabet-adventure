@@ -4,6 +4,7 @@
   const D = root.AA && root.AA.data ? root.AA.data : require('./data.js');
   const P = root.AA && root.AA.parkCatalog ? root.AA.parkCatalog : require('./park-catalog.js');
 
+  const W = root.AA?.words || (typeof require==='function' ? require('./words.js') : {words:[]});
   const CATALOGUE = {};
   for (const L of D.LETTERS) {
     CATALOGUE['sound-' + L] = { text: L, group: 'sound' };
@@ -16,6 +17,12 @@
   add('instruction', [
     ['pop-the', 'Pop the'], ['where-is', "Where's"], ['can-you-find', 'Can you find'],
     ['trace-the', "Let's trace"], ['thats', "That's"], ['like', 'like'],
+  ]);
+  add('train', [
+    ['train-open','Tap the presents.'],
+    ['train-match','Move each letter to its match.'],
+    ['train-help','Try this one.'],
+    ...W.words.map(word=>['train-'+word,word[0]+word.slice(1).toLowerCase()]),
   ]);
   add('praise', [
     ['praise-1', 'You did it!'], ['praise-2', 'Great job!'], ['praise-3', 'Wow!'], ['praise-4', 'Yes!'],

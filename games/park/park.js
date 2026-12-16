@@ -17,6 +17,7 @@
     { place: 'beach', route: '#/bubble-pop', label: 'Bubble Pop' },
     { place: 'garden', route: '#/peekaboo', label: 'Peekaboo' },
     { place: 'hill', route: '#/trace', label: 'Trace' },
+    { place: 'train', route: '#/word-train', label: 'Word Train' },
   ];
 
   // Small, stable pseudo-random numbers so trees land in the same places every time.
@@ -527,6 +528,8 @@
 
     const gates = el('div', 'park-gates');
     for (const g of GATES) {
+      // An installed copy may briefly have the previous page during an update.
+      if(g.place==='train' && (!AA.station || !AA.words || !AA.games['word-train']))continue;
       const btn = el('button', 'park-gate', AA.art.place(g.place));
       btn.setAttribute('aria-label', g.label);
       btn.addEventListener('click', () => ctx.go(g.route));

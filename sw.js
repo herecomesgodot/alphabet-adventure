@@ -1,6 +1,6 @@
 // Offline support: keeps a copy of every app file on the device.
 // Bump CACHE on every release so devices pick up the new files.
-const CACHE = 'aa-lagoon-1';
+const CACHE = 'aa-wordtrain-1';
 const FILES = [
   './',
   'index.html',
@@ -20,6 +20,7 @@ const FILES = [
   'shared/round.js',
   'shared/trace-match.js',
   'shared/park-catalog.js',
+  'shared/words.js',
   'shared/clips.js',
   'shared/backup.js',
   'shared/storage.js',
@@ -40,6 +41,10 @@ const FILES = [
   'games/bubble-pop/bubble-pop.js',
   'games/peekaboo/peekaboo.js',
   'games/trace/trace.js',
+  'games/word-train/station.js',
+  'games/word-train/word-train.js',
+  'games/word-train/word-train.css',
+  'games/word-train/pictures.webp',
   'parents/parents.js',
   'parents/setup.js',
   'parents/studio.js',
