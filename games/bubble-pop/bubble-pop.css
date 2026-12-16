@@ -1,35 +1,131 @@
-.sea { background: #2EA8C9; }
-.sea-surface {
-  position: absolute; left: 0; right: 0; top: 0; height: calc(16% + var(--safe-t));
-  background: #BDE4F4; border-bottom: 10px solid #E1F5FB;
+/* Water, distant shoals and the two shelves are kept behind the touch layer. */
+.sea{
+  --sub-width:min(46vmin,31vh,252px);
+  --bank-width:min(57vw,50vh,320px);
+  background:linear-gradient(#79eeeb,#1098c9 40%,#094f98);
+  isolation:isolate;
 }
-.sea-sand { position: absolute; left: -5%; right: -5%; bottom: -6vmin; height: 14vmin; background: #F6D58E; border-radius: 50% 50% 0 0; }
-.sea-weed { position: absolute; bottom: 2vmin; width: 14vmin; height: 34vmin; transform-origin: bottom center; animation: sway 4s ease-in-out infinite; }
-.sea-weed svg { width: 100%; height: 100%; }
-.sea-weed-l { left: 2vmin; }
-.sea-weed-r { right: 4vmin; animation-delay: -2s; height: 26vmin; }
-@keyframes sway { 50% { transform: rotate(6deg); } }
-.sea-fish { position: absolute; top: 40%; left: -20vmin; width: 16vmin; height: 10vmin; animation: swim 22s linear infinite; opacity: .9; }
-.sea-fish svg { width: 100%; height: 100%; transform: scaleX(-1); } /* drawn facing left; they swim right */
-.sea-fish-2 { top: 68%; animation-duration: 30s; animation-delay: -12s; width: 11vmin; height: 7vmin; }
-@keyframes swim { from { transform: translateX(0); } to { transform: translateX(calc(100vw + 40vmin)); } }
+.dive-depth,.dive-depth canvas {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.reef-edge{position:absolute;width:min(53vw,64vh);height:auto;bottom:-1.6%;pointer-events:none}
+.reef-west{left:-1.6%}
+.reef-east{right:-2.5%;transform:scaleX(-1)}
+.panda-sub{
+  position:absolute;pointer-events:none;left:50%;top:calc(1.3% + var(--safe-t));
+  width:var(--sub-width);aspect-ratio:228/144;z-index:4;
+  transform:translateX(-56%);
 
-.sea-buddy {
-  position: absolute; top: calc(16% + var(--safe-t)); left: 50%;
-  width: min(20vmin, 140px); height: min(20vmin, 140px); transform: translate(-50%, -78%);
-  z-index: 5;
+  animation:dive-bob 5.5s ease-in-out infinite;
 }
-.sea-buddy .buddy { width: 100%; height: 100%; }
-
-.bubble-field { position: absolute; left: 0; right: 0; top: 16%; bottom: 0; }
-.bubble {
-  position: absolute; left: 0; top: 0; border-radius: 50%;
-  background: rgba(225, 245, 238, .55); border: 5px solid #fff;
-  box-shadow: inset -10px -12px 0 rgba(255,255,255,.25), inset 12px 10px 0 rgba(255,255,255,.35);
-  will-change: transform; touch-action: none;
+.panda-sub>svg{position:absolute;inset:0;width:100%;height:100%}
+.panda-sub .hull{filter:drop-shadow(0 5px 3px #044b7840)}
+.panda-sub .rotor{transform-origin:19px 83px;animation:spin-fin .43s linear infinite}
+@keyframes spin-fin{0%,100%{transform:scaleY(1)}50%{transform:scaleY(-1)}}
+@keyframes dive-bob{
+  0%,100%{transform:translate(-56%,0) rotate(-2deg)}
+  50%{transform:translate(-53%,4%) rotate(2deg)}
 }
-.bubble svg { position: absolute; left: 20%; top: 20%; width: 60%; height: 60%; pointer-events: none; }
-.bubble.wobble > svg { animation: wobble .5s ease-in-out; }
-.bubble.glow > svg { animation: glow 1s ease-in-out infinite; }
-.bubble.glow { border-color: #FFF6A5; }
-.bubble.popped { transition: opacity .25s, scale .25s; opacity: 0; scale: 1.5; pointer-events: none; }
+.panda-sub>i{
+  position:absolute;left:9%;top:56%;width:4.5%;aspect-ratio:1;
+  border-radius:100%;background:radial-gradient(ellipse at 28% 28%,white 0 12%,#aefaff52 22%,#49d6fc3b);
+  border:1px solid #dbffff;opacity:0;animation:sub-wake 2.7s ease-out infinite;
+}
+.panda-sub>i:nth-last-child(2){animation-delay:-.9s;width:3.1%}
+.panda-sub>i:last-child{animation-delay:-1.8s;width:3.7%}
+@keyframes sub-wake{
+  20%{opacity:.75} 100%{translate:-750% -470%;scale:1.33;opacity:0}
+}
+.sea-buddy{
+  position:absolute;left:36.7%;top:19.8%;width:41.6%;aspect-ratio:1;overflow:hidden;border-radius:100%;
+  background:radial-gradient(circle at 36% 5%,#eeffff42,transparent 60%);
+}
+.sea-buddy .buddy{width:129%;height:129%;margin:-3.1% 0 0 -14.5%}
+.sea-buddy .buddy-svg>ellipse{display:none}
+.bubble-field{
+  position:absolute;z-index:3;
+  left:calc(2.6% + var(--safe-l));right:calc(2.6% + var(--safe-r));
+  top:calc(3.6% + var(--sub-width) * .635 + var(--safe-t));
+  bottom:calc(6% + var(--bank-width) * .32 + var(--safe-b));
+}
+.bubble{
+  position:absolute;top:0;left:0;border-radius:50%;will-change:transform;touch-action:none;
+  background:
+    radial-gradient(ellipse 8% 5% at 72% 82%,#fff9f4 1%,transparent 96%),
+    radial-gradient(ellipse at 45% 44%,#d9fdffed 0,#b1f9ffd9 44%,#75dbffd9 57%,#8cacffe0 64%,#f5baffda 68%,#fff8ffcf 72%,#86fbff);
+  box-shadow:0 7px 12px #07488a40,inset 1px 2px 0 2px #fffef9db,inset -2px -3px 3px #cdffff,inset 0 0 0 4px #6ee6fa;
+  border:2px solid #b2fcff;
+  animation:bubble-in .53s cubic-bezier(.2,.74,.32,1.25) backwards;
+}
+.bubble::before,.bubble::after{content:"";position:absolute;pointer-events:none}
+.bubble::before{
+  width:29%;height:10%;border-radius:100%;top:11%;left:14%;transform:rotate(-37deg);
+  background:linear-gradient(100deg,#fff8,white 40%,#fff9);
+  box-shadow:0 0 6px #fff9;
+}
+.bubble::after{
+  inset:4%;border-radius:50%;transform:rotate(-31deg);
+  background:radial-gradient(circle at 41% 9%,white 0 2.1%,transparent 2.7%);
+  border-bottom:4px solid #e7ffffb0;border-right:2px solid #ffffff40;
+}
+.bubble .letter-svg{
+  position:absolute;left:18%;top:18%;width:64%;height:64%;
+  pointer-events:none;filter:drop-shadow(0 2px 0 #fff9);
+}
+.bubble.wobble>.letter-svg{animation:wobble .5s ease-in-out}
+.bubble.glow>.letter-svg{animation:glow 1s ease-in-out infinite}
+.bubble.glow{border-color:#fff9ab;box-shadow:0 0 0 6px #fff49d,0 0 29px 12px #ffc83db8,inset 1px 2px 0 2px #fff}
+.bubble.popped{animation:bubble-out .31s ease-out forwards;pointer-events:none}
+.bubble:focus-visible,.replay:focus-visible{outline:5px solid #fff880;outline-offset:4px}
+@keyframes bubble-in{from{opacity:.05;scale:.72}to{opacity:1;scale:1}}
+@keyframes bubble-out{0%{scale:1}20%{scale:.87}60%{opacity:.8}100%{scale:1.35;opacity:0}}
+.shell-bank{
+  position:absolute;left:50%;bottom:calc(1.35% + var(--safe-b));width:var(--bank-width);
+  transform:translateX(-50%);pointer-events:none;
+}
+.shell-bank>svg{width:100%;height:auto}
+.pearl-row{
+  position:absolute;top:35%;bottom:30%;left:9%;right:9%;display:flex;
+  justify-content:space-evenly;align-items:center;
+}
+.pearl-slot{
+  width:12.25%;aspect-ratio:1;border-radius:100%;
+  background:#693673;box-shadow:inset 0 3px 5px #3e235d8c,0 1px 2px #ec98b9;
+}
+.collected,.flying-pearl{
+  border-radius:50%;
+  background:radial-gradient(ellipse at 36% 24%,white 0 9%,#fffaca 16%,#ffe869 44%,#ffb838 70%,#fff799 93%);
+  box-shadow:0 0 8px #fff2a5,0 2px 3px #ac592f;
+}
+.pearl-slot.collected{animation:pearl-land .45s ease-out}
+@keyframes pearl-land{0%{scale:1.4}60%{scale:.88}100%{scale:1}}
+.flying-pearl{
+  --diameter:clamp(21px,4.8vmin,37px);position:absolute;pointer-events:none;
+  z-index:45;width:var(--diameter);height:var(--diameter);
+  animation:pearl-trip .71s cubic-bezier(.5,.01,.56,.97) forwards;
+}
+@keyframes pearl-trip{
+  0%{transform:translate(-50%,-50%) scale(.75)}
+  25%{transform:translate(-50%,-108%) scale(1.37)}
+  100%{transform:translate(calc(-50% + var(--to-x)),calc(-50% + var(--to-y))) scale(.79)}
+}
+.reef-finale .bubble-field{opacity:0;transition:opacity .32s ease-out}
+.shell-bank.full{animation:reef-full .62s ease-in-out forwards}
+@keyframes reef-full{50%,100%{filter:drop-shadow(0 0 17px #fffab1);scale:1.035;transform-origin:left center}}
+.sea .burst span:not(.star){
+  background:radial-gradient(ellipse at 32% 25%,white 0 8%,#b8ffff5b 14%,#affbff35 62%,#fffd)!important;
+  border:1px solid #e6fffd;
+}
+.sea .burst span.star{background:#fff197!important}
+.sea .replay{filter:drop-shadow(0 4px 0 #14558169) drop-shadow(0 0 7px #39ace14a)}
+@media(orientation:portrait){
+  .sea{--sub-width:min(46vw,26vh,260px);--bank-width:min(56vw,304px)}
+  .reef-edge{width:min(56vw,48vh);bottom:1.4%}
+  .bubble-field{top:calc(6.5% + var(--sub-width)*.64 + var(--safe-t));bottom:calc(14.5% + var(--bank-width)*.32 + var(--safe-b))}
+}
+@media(max-height:500px) and (orientation:landscape){
+  .sea{--sub-width:34vh;--bank-width:46vh}
+  .bubble-field{top:calc(24% + var(--safe-t));bottom:calc(18% + var(--safe-b))}
+}
+@media(prefers-reduced-motion:reduce){
+  .sea *,.sea *::before,.sea *::after{animation:none!important;transition:none!important}
+  .sea .bubble.popped,.sea .burst,.panda-sub>i{display:none}
+}

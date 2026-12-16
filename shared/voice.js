@@ -264,6 +264,27 @@
     result(my, ok, () => api.playBlob(blob));
   };
 
+  // A short liquid sound mixed under praise. Leave voice, playback and retry
+  // state alone, including when a device has no usable Web Audio context.
+  api.bubblePop = function () {
+    if (recording || !audioCtx || audioCtx.state !== 'running') return;
+    try {
+      for (const [delay,hz,level] of [[0,310,.088],[.063,540,.046],[.125,740,.026]]) {
+        const at=audioCtx.currentTime+delay;
+        const osc=audioCtx.createOscillator();
+        const amp=audioCtx.createGain();
+        osc.frequency.setValueAtTime(hz,at);
+        osc.frequency.exponentialRampToValueAtTime(hz*2.35,at+.072);
+        amp.gain.setValueAtTime(.0001,at);
+        amp.gain.exponentialRampToValueAtTime(level,at+.009);
+        amp.gain.exponentialRampToValueAtTime(.0001,at+.111);
+        osc.connect(amp).connect(audioCtx.destination);
+        osc.start(at);
+        osc.stop(at+.125);
+      }
+    } catch { /* Optional effects must never block a child's response. */ }
+  };
+
   api.chime = () => { api.stop(); return chime(++token); };
 
   AA.voice = api;

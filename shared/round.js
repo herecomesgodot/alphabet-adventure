@@ -16,6 +16,7 @@
     }
 
     const round = {
+      length,
       prompt: makePrompt(0),
       done: false,
       dirty: false,
